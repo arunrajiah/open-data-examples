@@ -1,18 +1,18 @@
-# WildNetwork open wildlife detections (WDX) on AWS
+# Wildlife Network (formerly WildNetwork) open wildlife detections (WDX) on AWS
 
-Open snapshots of [WildNetwork](https://wildnetwork.arunrajiah.com), a free, open live map of wildlife detections from community acoustic stations, AI camera traps and citizen science. Every record is a [WDX](https://github.com/arunrajiah/wildlife-detection-exchange) (Wildlife Detection Exchange) event: one machine or community detection with the species, time, place, the AI model and version that made it, its confidence score, the station's listening effort, and a human review status.
+Open snapshots of [Wildlife Network](https://wlnw.org), a free, open live map of wildlife detections from community acoustic stations, AI camera traps and citizen science. Every record is a [WDX](https://github.com/arunrajiah/wildlife-detection-exchange) (Wildlife Detection Exchange) event: one machine or community detection with the species, time, place, the AI model and version that made it, its confidence score, the station's listening effort, and a human review status.
 
-> **Status: draft, in onboarding with the AWS Open Data Sponsorship Program (October 2026).** The bucket name, region and file layout below are the planned design and may change before launch. Until the bucket is live, the same data can be read from the WildNetwork public API (see "Access without AWS" below).
+> **Status: draft, in onboarding with the AWS Open Data Sponsorship Program (October 2026).** The bucket name, region and file layout below are the planned design and may change before launch. Until the bucket is live, the same data can be read from the Wildlife Network public API (see "Access without AWS" below).
 
 - **Planned location:** `s3://wildnetwork-open-data/` in `us-east-1` (public, no AWS account or credentials needed)
 - **Format:** Apache Parquet (GeoParquet for point data), partitioned by date; the WDX JSON Schema alongside
 - **Update frequency:** weekly snapshot (every Monday, UTC), plus a full re-export when the WDX schema version changes
-- **Scale today:** about 18,800 sensors, 311 million detections and 44,000 species represented on WildNetwork (live figures at `https://wildnetwork.arunrajiah.com/api/v1/status`)
+- **Scale today:** more than 23,000 sensors, about 334 million detections and 52,000 species represented on Wildlife Network (live figures at `https://wlnw.org/api/v1/status`)
 - **Maintainer:** Arun Rajiah, Chennai, India. Contact: arunrajiah@gmail.com or [GitHub issues](https://github.com/wlnw-org/wildnetwork/issues)
 
 ## Why this dataset exists
 
-Tens of thousands of low-cost acoustic stations (BirdNET-Pi, BirdNET-Go, BirdWeather) and AI camera traps now run continuously in backyards, farms and reserves. Their detections rarely leave the device, and when they do, each system writes a different record with the model, confidence and listening effort often lost. WildNetwork normalises them into one open format so researchers can study species presence, migration timing and range shifts at a scale and time resolution that point surveys cannot reach, while keeping the information needed to judge each record's reliability.
+Tens of thousands of low-cost acoustic stations (BirdNET-Pi, BirdNET-Go, BirdWeather) and AI camera traps now run continuously in backyards, farms and reserves. Their detections rarely leave the device, and when they do, each system writes a different record with the model, confidence and listening effort often lost. Wildlife Network normalises them into one open format so researchers can study species presence, migration timing and range shifts at a scale and time resolution that point surveys cannot reach, while keeping the information needed to judge each record's reliability.
 
 ## Bucket layout
 
@@ -62,8 +62,9 @@ Partitions use Hive-style `key=value` folder names, so DuckDB, Polars, PyArrow, 
 | `deployment_id` | string | Station identifier (stable, not personally identifying) |
 | `sensor_type` | string | `acoustic-recorder`, `camera-trap` or `other` |
 | `sensor_model` | string | e.g. `BirdNET-Pi`, `WildNetwork Base Pi`, `AudioMoth` |
-| `geometry` | point (WKB, EPSG:4326) | Station location, **generalised**: private stations rounded to about 1 km; sensitive species generalised further |
+| `geometry` | point (WKB, EPSG:4326) | Station location, **generalised**: private stations rounded to about 1 km; sensitive taxa (listed in `scripts/sensitive_species.txt`, matched by species and genus) rounded to whole degrees, with the station withheld |
 | `coordinate_uncertainty_m` | double | Radius covering the generalisation and GPS error |
+| `data_generalizations` | string | Set when a record was generalised beyond 1 km (sensitive taxa), following the Darwin Core term of the same name |
 | `source_system` | string | `wdx` (contributed devices), `inaturalist`, `gbif` |
 | `source_record_id` | string | Identifier in the source system |
 | `license` | string | SPDX licence of the record: `CC-BY-4.0` or `CC0-1.0` (`CC-BY-NC-4.0` only under `noncommercial/`) |
@@ -80,7 +81,7 @@ Partitions use Hive-style `key=value` folder names, so DuckDB, Polars, PyArrow, 
 | `high_conf_count` | int32 | Detections with confidence 0.85 or higher (or the source's equivalent "very likely" class) |
 | `sites` | int32 | Distinct stations contributing (daily only; null when unknown) |
 
-Aggregates are the right input for movement and timing analyses: WildNetwork's published indices use a species' **share** of all detections in a cell, never raw counts, so that more stations do not look like more animals. Methods: <https://wildnetwork.arunrajiah.com/methods>.
+Aggregates are the right input for movement and timing analyses: Wildlife Network's published indices use a species' **share** of all detections in a cell, never raw counts, so that more stations do not look like more animals. Methods: <https://wlnw.org/methods>.
 
 ## Licensing and sources
 
@@ -88,7 +89,7 @@ Only records whose licence allows redistribution are published, and each row car
 
 | Source | What is included | Licence |
 |---|---|---|
-| WDX contributions (WildNetwork Base, BirdNET-Pi, BirdNET-Go and other stations sending through wdx-agent) | events and aggregates | CC BY 4.0 by default, as chosen by each contributor |
+| WDX contributions (Wildlife Network Base, BirdNET-Pi, BirdNET-Go and other stations sending through wdx-agent) | events and aggregates | CC BY 4.0 by default, as chosen by each contributor |
 | iNaturalist (via its API) and GBIF | events and aggregates | CC0 or CC BY in the main prefixes; CC BY-NC records only under `noncommercial/`. Credit observers as their licences require |
 | BirdWeather community stations | aggregates only, and only with BirdWeather's written permission for redistribution | to be confirmed before launch |
 
@@ -124,14 +125,14 @@ A guided tour is in the notebook [get-to-know-a-dataset.ipynb](get-to-know-a-dat
 
 ### Access without AWS
 
-The same data is served by the WildNetwork public API (no key): `https://wildnetwork.arunrajiah.com/api/v1/` with `events`, `species`, `arrivals` (CSV available), `insights` and `status`. See <https://wildnetwork.arunrajiah.com/developers>.
+The same data is served by the Wildlife Network public API (no key): `https://wlnw.org/api/v1/` with `events`, `species`, `arrivals` (CSV available), `insights` and `status`. See <https://wlnw.org/developers>.
 
 ## Citation
 
-> Rajiah, A. (2026). WildNetwork open wildlife detections (WDX). Accessed [date] from https://registry.opendata.aws/wildnetwork-wdx. WDX format: doi:10.5281/zenodo.22200864.
+> Rajiah, A. (2026). Wildlife Network open wildlife detections (WDX). Accessed [date] from https://registry.opendata.aws/wildnetwork-wdx. WDX format: doi:10.5281/zenodo.22200864.
 
 ## Related
 
 - WDX format and JSON Schema: <https://github.com/arunrajiah/wildlife-detection-exchange>
-- WildNetwork platform code (AGPL-3.0): <https://github.com/wlnw-org/wildnetwork>
+- Wildlife Network platform code (AGPL-3.0): <https://github.com/wlnw-org/wildnetwork>
 - wdx-agent, for sending your own station's detections (Apache-2.0): <https://github.com/arunrajiah/wdx-agent>

@@ -2,9 +2,9 @@
 
 Open snapshots of [Wildlife Network](https://wlnw.org), a free, open live map of wildlife detections from community acoustic stations, AI camera traps and citizen science. Every record is a [WDX](https://github.com/arunrajiah/wildlife-detection-exchange) (Wildlife Detection Exchange) event: one machine or community detection with the species, time, place, the AI model and version that made it, its confidence score, the station's listening effort, and a human review status.
 
-> **Status: draft, in onboarding with the AWS Open Data Sponsorship Program (October 2026).** The bucket name, region and file layout below are the planned design and may change before launch. Until the bucket is live, the same data can be read from the Wildlife Network public API (see "Access without AWS" below).
+> **Status: live since 30 November 2026**, hosted through the AWS Open Data Sponsorship Program. A new weekly snapshot is added every Monday (UTC); `manifest.json` gives the latest snapshot date, row counts and file checksums.
 
-- **Planned location:** `s3://wildnetwork-open-data/` in `us-east-1` (public, no AWS account or credentials needed)
+- **Location:** `s3://wildnetwork-open-data/` in `us-east-1` (public, no AWS account or credentials needed)
 - **Format:** Apache Parquet (GeoParquet for point data), partitioned by date; the WDX JSON Schema alongside
 - **Update frequency:** weekly snapshot (every Monday, UTC), plus a full re-export when the WDX schema version changes
 - **Scale today:** more than 23,000 sensors, about 334 million detections and 52,000 species represented on Wildlife Network (live figures at `https://wlnw.org/api/v1/status`)
@@ -20,10 +20,9 @@ Tens of thousands of low-cost acoustic stations (BirdNET-Pi, BirdNET-Go, BirdWea
 s3://wildnetwork-open-data/
 ├── README.md                          this document
 ├── LICENSE.md                         licence terms per source (see below)
-├── CHANGELOG.md                       snapshot history and schema changes
 ├── manifest.json                      latest snapshot date, row counts, file list, checksums
 ├── schema/
-│   └── wdx-0.2.schema.json            WDX JSON Schema (also on Zenodo, DOI 10.5281/zenodo.22200864)
+│   └── detection-event.schema.json    WDX JSON Schema (also on Zenodo, DOI 10.5281/zenodo.22200864)
 ├── events/                            individual detection events (GeoParquet), CC0 and CC BY only
 │   └── year=2026/month=10/day=12/
 │       └── part-000.parquet
@@ -33,11 +32,10 @@ s3://wildnetwork-open-data/
 │   └── species_weekly/                one row per species, 5-degree cell, ISO week and source
 │       └── year=2026/part-000.parquet
 └── noncommercial/                     CC BY-NC records only, same layout and columns
-    ├── events/year=YYYY/month=MM/day=DD/
-    └── aggregates/species_daily/ and species_weekly/
+    └── events/year=YYYY/month=MM/day=DD/
 ```
 
-**Open and non-commercial data are kept apart.** Everything under `events/` and `aggregates/` is CC0 or CC BY and can be used for any purpose, including commercial use. Records whose observers chose CC BY-NC (mostly from iNaturalist) are published only under `noncommercial/`, with the same layout and columns, so you can include or exclude them with a single path.
+**Open and non-commercial data are kept apart.** Everything under `events/` and `aggregates/` is CC0 or CC BY and can be used for any purpose, including commercial use. Records whose observers chose CC BY-NC (mostly from iNaturalist) are published only under `noncommercial/events/`, with the same layout and columns, so you can include or exclude them with a single path.
 
 Partitions use Hive-style `key=value` folder names, so DuckDB, Polars, PyArrow, Spark and Amazon Athena can prune by date automatically.
 
@@ -91,7 +89,7 @@ Only records whose licence allows redistribution are published, and each row car
 |---|---|---|
 | WDX contributions (Wildlife Network Base, BirdNET-Pi, BirdNET-Go and other stations sending through wdx-agent) | events and aggregates | CC BY 4.0 by default, as chosen by each contributor |
 | iNaturalist (via its API) and GBIF | events and aggregates | CC0 or CC BY in the main prefixes; CC BY-NC records only under `noncommercial/`. Credit observers as their licences require |
-| BirdWeather community stations | aggregates only, and only with BirdWeather's written permission for redistribution | to be confirmed before launch |
+| BirdWeather community stations | not included | BirdWeather data is shown on the Wildlife Network map but is not redistributed here |
 
 Please cite the dataset (see below) and credit the underlying sources when you publish.
 
